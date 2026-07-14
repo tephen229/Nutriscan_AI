@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriScan AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF6F3;
+    --surface:#FFFFFF;
+    --ink:#12312A;
+    --ink-soft:#4B5D57;
+    --teal:#0F7A6C;
+    --teal-deep:#0B5C51;
+    --coral:#E4572E;
+    --line:#D8E6E1;
+    --amber:#C98A1F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    background:
+      radial-gradient(circle at 15% 8%, #E1EFE9 0%, transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:40px 16px;
+  }
+  .display{font-family:'Fraunces',serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  .card{
+    width:100%;
+    max-width:520px;
+    background:var(--surface);
+    border-radius:28px;
+    border:1px solid var(--line);
+    box-shadow:0 24px 60px -20px rgba(15,58,48,0.18);
+    overflow:hidden;
+  }
+
+  .header{
+    padding:26px 28px 20px;
+    border-bottom:2px solid var(--ink);
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px;height:7px;border-radius:50%;
+    background:var(--teal);
+    display:inline-block;
+  }
+  h1{
+    font-size:30px;
+    font-weight:600;
+    margin:6px 0 0;
+    letter-spacing:-0.01em;
+  }
+  h1 em{color:var(--teal);font-style:normal;}
+  .sub{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin-top:6px;
+    line-height:1.5;
+  }
+
+  .body-pad{padding:24px 28px 28px;}
+
+  .drop{
+    position:relative;
+    border:1.5px dashed #B9D2CA;
+    background:#F7FBF9;
+    border-radius:20px;
+    height:190px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    overflow:hidden;
+    transition:.25s;
+    cursor:pointer;
+  }
+  .drop:hover{background:#EEF7F3;border-color:var(--teal);}
+  .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:10;}
+  .drop svg{width:26px;height:26px;color:#7FA79B;}
+  .drop p{font-size:13.5px;font-weight:600;color:var(--ink-soft);margin:0;}
+  .drop span{font-size:11.5px;color:#8A9D97;}
+  #imagePreview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;}
+
+  .scan-btn{
+    width:100%;
+    margin-top:20px;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    padding:16px;
+    border-radius:16px;
+    font-family:'Inter';
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    transition:.2s;
+  }
+  .scan-btn:hover{background:var(--teal-deep);}
+  .scan-btn:active{transform:scale(.98);}
+  .scan-btn:disabled{opacity:.75;cursor:wait;}
+
+  .spinner{
+    width:17px;height:17px;
+    border-radius:50%;
+    border:2.5px solid rgba(255,255,255,.3);
+    border-top-color:#fff;
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  #result{margin-top:26px;opacity:0;transition:opacity .45s ease;}
+  #result.show{opacity:1;}
+
+  .not-food{
+    background:#FDF2EE;
+    border:1.5px solid #F6D3C4;
+    border-radius:20px;
+    padding:26px;
+    text-align:center;
+  }
+  .not-food .emoji{font-size:38px;margin-bottom:10px;}
+  .not-food .title{font-weight:700;color:var(--coral);font-size:18px;}
+  .not-food .msg{font-size:13px;color:#8A5A47;margin-top:6px;line-height:1.5;}
+
+  .result-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    background:#F7FBF9;
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px 20px;
+    gap:12px;
+  }
+  .label-tiny{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8A9D97;font-weight:700;margin-bottom:5px;}
+  .food-name{font-size:19px;font-weight:600;font-family:'Fraunces';line-height:1.2;}
+  .badge{
+    display:inline-block;margin-top:9px;padding:4px 12px;border-radius:999px;
+    font-size:11px;font-weight:700;
+  }
+  .badge.sehat{background:#DDF0E6;color:var(--teal-deep);}
+  .badge.tidak{background:#FBE2DA;color:var(--coral);}
+  .score{font-size:34px;font-weight:700;font-family:'IBM Plex Mono';line-height:1;}
+  .score span{font-size:13px;color:#9AAAA4;font-weight:600;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+  .stat-card{border-radius:16px;padding:14px 16px;border:1px solid;}
+  .stat-card.kal{background:#FFF6EC;border-color:#F3E0C4;}
+  .stat-card.makro{background:#EEF3FB;border-color:#D8E1F3;}
+  .stat-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:4px;}
+  .stat-card.kal .stat-label{color:var(--amber);}
+  .stat-card.makro .stat-label{color:#3E5FA6;}
+  .stat-value{font-size:13.5px;font-weight:700;color:var(--ink);}
+  .stat-value.small{font-size:12px;font-weight:600;line-height:1.5;}
+
+  .section-block{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);}
+  .section-block .stat-label{color:#9AAAA4;margin-bottom:6px;}
+  .section-block p{font-size:13.5px;color:var(--ink-soft);line-height:1.6;margin:0;}
+
+  .tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;}
+  .tag{
+    font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:999px;
+    background:#F1F8F4;border:1px solid #D5EBDD;color:var(--teal-deep);
+  }
+  .tag.alert{background:#FDF1EE;border-color:#F6D8CC;color:#8A3E27;}
+
+  .swap-item{
+    display:flex;justify-content:space-between;align-items:center;
+    background:#F7FBF9;border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;margin-top:8px;font-size:13px;
+  }
+  .swap-item b{font-weight:700;color:var(--ink);}
+  .swap-item span{color:#8A9D97;font-size:11.5px;}
+
+  .page-wrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px;}
+
+  .footer{
+    max-width:520px;
+    width:100%;
+    text-align:center;
+    margin-top:16px;
+    padding:0 20px;
+  }
+  .footer p{
+    font-size:11.5px;
+    color:#7C8F89;
+    line-height:1.6;
+    margin:0;
+  }
+  .footer a{
+    color:var(--teal-deep);
+    font-weight:600;
+    text-decoration:underline;
+    text-decoration-color:#B9D2CA;
+  }
+  .footer a:hover{color:var(--teal);}
+
+  ::selection{background:#BFE3D5;}
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+  <div class="card">
+    <div class="header">
+      <div class="eyebrow">Ai food scanner</div>
+      <h1>Nutri<em>Scan</em> AI</h1>
+      <p class="sub">Foto makananmu, dan dapatkan analisis gizi lengkap dalam hitungan detik.</p>
+    </div>
+
+    <div class="body-pad">
+
+      <div class="drop" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" onchange="previewImage(event)">
+        <img id="imagePreview" alt="Preview">
+        <svg id="uploadIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+        <p id="uploadText">Pilih atau seret foto makanan</p>
+        <span id="uploadHint">JPG, PNG · maks 10MB</span>
+      </div>
+
+      <button class="scan-btn" id="scanBtn" onclick="uploadImage()">
+        <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        <span id="btnLabel">Analisis Sekarang</span>
+      </button>
+
+      <div id="result">
+        <div id="output"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>
+      NutriScan AI adalah asisten gizi berbasis kecerdasan buatan yang membantu memperkirakan
+      kandungan nutrisi dari foto makanan. Hasil analisis bersifat estimasi dan tidak menggantikan
+      saran dari ahli gizi atau dokter. Mohon maaf apabila ada kesalahan dalam hasil analisis.
+      <br>
+      <a href="#" target="_blank">Pelajari lebih lanjut tentang keterbatasan AI di sini</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  function previewImage(event) {
+    const reader = new FileReader();
+    const img = document.getElementById("imagePreview");
+    const icon = document.getElementById("uploadIcon");
+    const text = document.getElementById("uploadText");
+    const hint = document.getElementById("uploadHint");
+    const file = event.target.files[0];
+    if (file) {
+      reader.onload = function() {
+        img.src = reader.result;
+        img.style.display = "block";
+        icon.style.display = "none";
+        text.style.display = "none";
+        hint.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  async function uploadImage() {
+    const fileInput = document.getElementById('fileInput');
+    const btn = document.getElementById('scanBtn');
+    const resultDiv = document.getElementById('result');
+    const output = document.getElementById('output');
+
+    if (fileInput.files.length === 0) { alert("Pilih foto makanan dulu ya!"); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = `<div class="spinner"></div><span>Menganalisis...</span>`;
+    resultDiv.classList.remove('show');
+
+    const formData = new FormData();
+    formData.append('image', fileInput.files[0]);
+
+    try {
+      const res = await fetch('/scan', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memproses gambar");
+
+      if (data.is_food === false) {
+        output.innerHTML = `
+          <div class="not-food">
+            <div class="emoji">🛑</div>
+            <div class="title">Bukan Makanan</div>
+            <div class="msg">${data.message}</div>
+          </div>`;
+      } else {
+        const isSehat = !data.kategori.toLowerCase().includes("tidak");
+        const badgeClass = isSehat ? "sehat" : "tidak";
+        const skor = parseInt(data.skor_sehat);
+        const scoreColor = skor >= 75 ? "var(--teal)" : (skor >= 50 ? "var(--amber)" : "var(--coral)");
+
+        let alergenHtml = '';
+        if (data.potensi_alergen && data.potensi_alergen.length > 0) {
+          alergenHtml = `<div class="section-block">
+            <div class="stat-label">⚠️ Potensi Alergen</div>
+            <div class="tag-list">
+              ${data.potensi_alergen.map(a => `<span class="tag alert">${a}</span>`).join('')}
+            </div>
+          </div>`;
+        }
+
+        let swapHtml = '';
+        if (data.alternatif_sehat) {
+          swapHtml = `<div class="section-block">
+            <div class="stat-label">🔄 Alternatif Lebih Sehat</div>
+            <div class="swap-item"><b>${data.alternatif_sehat}</b></div>
+          </div>`;
+        }
+
+        let porsiHtml = '';
+        if (data.saran_porsi) {
+          porsiHtml = `<div class="section-block">
+            <div class="stat-label">🍽️ Saran Porsi</div>
+            <p>${data.saran_porsi}</p>
+          </div>`;
+        }
+
+        let kapanHtml = '';
+        if (data.cocok_untuk_kapan) {
+          kapanHtml = `<div class="section-block">
+            <div class="stat-label">⏰ Cocok Dimakan Kapan</div>
+            <p>${data.cocok_untuk_kapan}</p>
+          </div>`;
+        }
+
+        let risikoHtml = '';
+        if (data.risiko_jika_rutin) {
+          risikoHtml = `<div class="section-block">
+            <div class="stat-label">📈 Kalau Sering Dimakan</div>
+            <p>${data.risiko_jika_rutin}</p>
+          </div>`;
+        }
+
+        let pendampingHtml = '';
+        if (data.menu_pendamping) {
+          pendampingHtml = `<div class="section-block">
+            <div class="stat-label">🥗 Menu Pendamping</div>
+            <p>${data.menu_pendamping}</p>
+          </div>`;
+        }
+
+        output.innerHTML = `
+          <div class="result-top">
+            <div>
+              <div class="label-tiny">Terdeteksi</div>
+              <div class="food-name">${data.nama}</div>
+              <span class="badge ${badgeClass}">${data.kategori}</span>
+            </div>
+            <div style="text-align:right;">
+              <div class="label-tiny">Skor Sehat</div>
+              <div class="score" style="color:${scoreColor}">${data.skor_sehat}<span>/100</span></div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="stat-card kal">
+              <div class="stat-label">🔥 Kalori</div>
+              <div class="stat-value">${data.kalori}</div>
+            </div>
+            <div class="stat-card makro">
+              <div class="stat-label">⚖️ Makro</div>
+              <div class="stat-value small">${data.makro}</div>
+            </div>
+          </div>
+
+          ${porsiHtml}
+          ${kapanHtml}
+          ${alergenHtml}
+          ${swapHtml}
+          ${risikoHtml}
+          ${pendampingHtml}
+
+          <div class="section-block">
+            <div class="stat-label">💡 Tips Gizi</div>
+            <p>${data.tips}</p>
+          </div>
+        `;
+      }
+
+      resultDiv.classList.add('show');
+    } catch (err) {
+      alert("Waduh, terjadi error: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg><span>Scan Gambar Baru</span>`;
+    }
+  }
+</script>
+
+</body>
+</html>
